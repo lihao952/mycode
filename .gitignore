@@ -1,0 +1,10 @@
+# dependencies
+**/node_modules/
+
+# build output
+**/dist/
+**/build/
+
+# binaries / large artifacts
+*.exe
+*.log
