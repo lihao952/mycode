@@ -1,0 +1,103 @@
+/* ============================================================
+   深色水墨 · 朱砂 v6 —— 流畅版（性能优化）
+   编辑保存后，在桌面版窗口按 Ctrl+R 即生效（无需重新打包）。
+   背景图 = var(--dsh-bg-url)（assets/background.png/.jpg/.webp）
+   动画全部走 GPU transform，不再逐帧重绘背景。
+   ============================================================ */
+
+/* ---------- 墨底（图放在 body::before 层，用 transform 流动） ---------- */
+html { background-color: #0c0a08 !important; }
+body { background: transparent !important; color: #e9e0d2 !important; }
+
+/* ---------- 人物背景层（GPU transform 缓慢游移，丝带随之飘动） ---------- */
+body::before {
+  content: ''; position: fixed; inset: -6%; pointer-events: none; z-index: -2;
+  background:
+    linear-gradient(rgba(12, 10, 8, 0.60), rgba(10, 9, 7, 0.68)),
+    var(--dsh-bg-url) center / cover no-repeat !important;
+  animation: dshImgFlow 52s ease-in-out infinite alternate;
+}
+@keyframes dshImgFlow {
+  0%   { transform: translate(0, 0) scale(1.02); }
+  33%  { transform: translate(-1.6%, 1.3%) scale(1.045); }
+  66%  { transform: translate(1.6%, -1.1%) scale(1.035); }
+  100% { transform: translate(-1.1%, 1.5%) scale(1.045); }
+}
+
+/* ---------- 水墨晕边（静态，仅初始绘制一次） ---------- */
+html::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2147482500;
+  box-shadow: inset 0 0 190px 42px rgba(10, 8, 6, 0.94) !important;
+}
+
+/* ---------- 主体区透明：人物清晰透出 ---------- */
+[class$="_frame"], [class$="_root"] { background-color: transparent !important; }
+[class*="scrollBody"] { background-color: transparent !important; }
+
+/* ---------- 侧边栏：调亮（人物透出更多） ---------- */
+[class$="_sidebarCol"], [class*="_sidebarCol"], [class*="quietBars"] {
+  background-color: rgba(18, 15, 12, 0.55) !important;
+  color: #e9e0d2 !important;
+}
+[class$="_sidebarCol"] * { color: #e9e0d2 !important; }
+
+/* ---------- 输入框 / 卡片：墨色半透 ---------- */
+[class$="_card"], [class*="_card"], [class*="composerSeat"],
+[class*="composerStack"], [class*="composerHero"] {
+  background-color: rgba(18, 15, 12, 0.78) !important;
+  color: #e9e0d2 !important;
+}
+[class$="_card"] *, [class*="composerSeat"] *, [class*="composerStack"] * {
+  color: #e9e0d2 !important;
+}
+
+/* ---------- 朱砂点缀 ---------- */
+[class*="_newSession"] { background: linear-gradient(135deg, #8f3320, #b3442c) !important; color: #f5ede2 !important; }
+
+/* ---------- 干净描框：细描金 + 内层朱砂线 ---------- */
+[class$="_sidebarCol"], [class$="_card"], [class*="composerSeat"], [class*="composerStack"] {
+  position: relative !important;
+  border: 1px solid rgba(201, 138, 80, 0.4) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px rgba(179, 68, 44, 0.16), 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ---------- 侧边栏装饰：下部斜挂的剑 + 红缨穗 ---------- */
+[class*="_sidebarCol"]::before {
+  content: ''; position: absolute; bottom: 58px; left: 10px; width: 40px; height: 164px; pointer-events: none;
+  opacity: .92; transform: rotate(36deg); transform-origin: center;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='250' viewBox='0 0 60 250'%3E%3Cpath d='M28 8 L34 34 L34 150 L28 158 L22 150 L22 34 Z' fill='%23c9d2dc' stroke='%238f9aa8' stroke-width='1'/%3E%3Cpath d='M27 30 L28 140' stroke='%23f2f6fa' stroke-width='1.6' opacity='.85'/%3E%3Crect x='15' y='152' width='30' height='9' rx='2' fill='%239c6b2f'/%3E%3Crect x='15' y='152' width='30' height='4' rx='2' fill='%23c99a4b'/%3E%3Crect x='25.5' y='161' width='9' height='46' rx='3' fill='%2340332a'/%3E%3Crect x='27.5' y='161' width='5' height='46' rx='2' fill='%235a4636'/%3E%3Ccircle cx='30' cy='212' r='5' fill='%23c99a4b'/%3E%3Cpath d='M18 158 C 10 188, 16 212, 6 228' stroke='%23a8322a' stroke-width='3.2' fill='none' opacity='.9'/%3E%3Cpath d='M22 160 C 22 194, 30 212, 24 230' stroke='%23c44a38' stroke-width='2.6' fill='none' opacity='.85'/%3E%3Cpath d='M24 158 C 34 186, 38 208, 34 222' stroke='%23a8322a' stroke-width='2.4' fill='none' opacity='.8'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* ---------- 印章：侧边栏右下角 ---------- */
+[class*="_sidebarCol"]:after {
+  content: '墨'; position: absolute; bottom: 14px; right: 14px; width: 30px; height: 30px;
+  line-height: 30px; text-align: center; font-size: 16px; color: #f7ead9;
+  background: #9a3a26; border: 1px solid rgba(247, 234, 217, 0.55); border-radius: 4px;
+  font-family: 'KaiTi', 'STKaiti', serif; opacity: 0.92; pointer-events: none;
+}
+
+/* ---------- 宣纸墨粒 + 静态丝带（一次性渲染，不再逐帧动画） ---------- */
+html::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2147482600;
+  opacity: .9;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.09' intercept='0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E") repeat top left / 240px 240px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='320' viewBox='0 0 1400 320'%3E%3Cpath d='M-60 190 C 260 70, 540 265, 820 145 S 1260 85, 1460 215' fill='none' stroke='rgba(179,68,44,0.30)' stroke-width='3.6'/%3E%3Cpath d='M-60 198 C 260 78, 540 273, 820 153 S 1260 93, 1460 223' fill='none' stroke='rgba(201,138,80,0.20)' stroke-width='1.8'/%3E%3Cpath d='M-60 190 C 260 70, 540 265, 820 145 S 1260 85, 1460 215' fill='none' stroke='rgba(240,196,150,0.55)' stroke-width='2.2' stroke-dasharray='90 9999'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+
+/* ---------- 水墨晕染（合并为一层，GPU transform 流动） ---------- */
+@keyframes dshMist {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-2.6%, 1.4%) scale(1.05); }
+  100% { transform: translate(2.6%, -1.4%) scale(1.03); }
+}
+body::after {
+  content: ''; position: fixed; inset: -8%; pointer-events: none; z-index: 2147482900;
+  background:
+    radial-gradient(ellipse 55% 40% at 18% 25%, rgba(8, 6, 5, 0.18), transparent 70%),
+    radial-gradient(ellipse 45% 36% at 76% 72%, rgba(8, 6, 5, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 42% 46%, rgba(150, 58, 40, 0.09), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 84% 24%, rgba(8, 6, 5, 0.13), transparent 68%);
+  animation: dshMist 26s ease-in-out infinite;
+}

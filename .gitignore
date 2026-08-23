@@ -8,3 +8,6 @@
 # binaries / large artifacts
 *.exe
 *.log
+
+# personal background image (user's art) - not for public repos
+assets/background.*

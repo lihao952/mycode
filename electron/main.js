@@ -2,6 +2,7 @@
 
 const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 // The DSH web app URL served by the harness. Overridable via DSH_WEB_URL.
 const TARGET_URL = process.env.DSH_WEB_URL || 'http://127.0.0.1:3080';
@@ -59,6 +60,46 @@ function loadTarget() {
   mainWindow.loadURL(TARGET_URL).catch(() => {});
 }
 
+// Build the skin from user files: assets/background.{png,jpg,jpeg,webp} (image) and
+// assets/skin.css (theme rules). Both are re-read on EVERY load, so editing them and
+// pressing Ctrl+R (reload) applies changes WITHOUT rebuilding the app.
+function backgroundCss() {
+  const fileTypes = [['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['webp', 'image/webp']];
+  const dirs = [
+    'F:\\deepseek\\dsh-desktop\\assets',
+    path.join(__dirname, '..', 'assets'),
+    path.join(app.getPath('userData'))
+  ];
+  // 1) background image -> data URL
+  let bgUrl = '';
+  for (const dir of dirs) {
+    for (const [ext, mime] of fileTypes) {
+      const file = path.join(dir, 'background.' + ext);
+      if (fs.existsSync(file)) {
+        bgUrl = 'data:' + mime + ';base64,' + fs.readFileSync(file).toString('base64');
+        break;
+      }
+    }
+    if (bgUrl) break;
+  }
+  // 2) skin.css theme rules (same dirs); fallback = minimal ink theme
+  let skin = '';
+  for (const dir of dirs) {
+    const file = path.join(dir, 'skin.css');
+    if (fs.existsSync(file)) { skin = fs.readFileSync(file, 'utf8'); break; }
+  }
+  if (!skin) {
+    skin = `
+      html { background: #0c0a08 ${bgUrl ? `url('${bgUrl}')` : ''} center / cover fixed !important; }
+      body { background: transparent !important; }
+      [class$="_root"], [class*="scrollBody"] { background-color: transparent !important; }
+      [class$="_frame"] { background-color: rgba(18, 15, 12, 0.78) !important; }
+    `;
+  }
+  // 3) expose the image as a CSS variable the skin uses
+  return `:root { --dsh-bg-url: ${bgUrl ? `url('${bgUrl}')` : 'none'} !important; }\n` + skin;
+}
+
 function showServerDown() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(serverDownHtml()))
@@ -99,7 +140,8 @@ function createWindow() {
   });
   mainWindow.webContents.on('did-finish-load', () => {
     console.log('[loaded] did-finish-load', TARGET_URL);
-    mainWindow.webContents.executeJavaScript('document.title').then(t => console.log('[loaded] title=', t)).catch(() => {});
+    const css = backgroundCss();
+    if (css) mainWindow.webContents.insertCSS(css).catch(() => {});
   });
   mainWindow.webContents.on('console-message', (_e, level, message, line, sourceId) => {
     console.log('[renderer]', String(message).slice(0, 300));
@@ -166,14 +208,29 @@ ipcMain.on('retry-target', () => loadTarget());
 ipcMain.on('open-browser', () => shell.openExternal(TARGET_URL));
 ipcMain.handle('get-target-url', () => TARGET_URL);
 
-app.whenReady().then(() => {
-  buildMenu();
-  createWindow();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+// Single instance: a second launch focuses the existing window instead of
+// stacking another (the repeated-window/instability problem).
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
   });
-});
+
+  app.whenReady().then(() => {
+    buildMenu();
+    createWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
